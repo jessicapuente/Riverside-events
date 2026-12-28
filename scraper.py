@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Riverside Local Events Scraper
-Fetches upcoming events from local Riverside calendars and writes them to events.json.
-Designed to run daily via GitHub Actions.
+Fetches upcoming events from local Riverside calendars (static, iCal, and JS-rendered)
+and writes them to events.json. Designed to run daily via GitHub Actions.
 """
 
 import json
@@ -12,6 +12,7 @@ from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; RiversideEventsAggregator/1.0)"
@@ -187,12 +188,180 @@ def scrape_pets_adoption() -> list[dict]:
     return events
 
 
+def scrape_raincross_gazette(page) -> list[dict]:
+    """Raincross Gazette (CitySpark JS-rendered calendar)."""
+    url = "https://www.raincrossgazette.com/calendar/"
+    events = []
+    lat, lng = ZIP_COORDS["92501"]
+    seen = set()
+    try:
+        page.goto(url, wait_until="networkidle", timeout=30000)
+        page.wait_for_selector("a[href*='#/details/']", timeout=15000)
+        links = page.query_selector_all("a[href*='#/details/']")
+        for link in links:
+            href = link.get_attribute("href") or ""
+            text = (link.inner_text() or "").strip()
+            if not text or not href:
+                continue
+            full_url = urljoin(url, href)
+            if full_url in seen:
+                continue
+            seen.add(full_url)
+
+            date_m = re.search(r"/(\d{4}-\d{2}-\d{2})", href)
+            iso_date = date_m.group(1) if date_m else datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+            time_m = re.search(r"(\d{1,2}:\d{2}\s*[ap]m?)", text, re.IGNORECASE)
+            time_str = time_m.group(1) if time_m else "See event page"
+
+            clean_title = re.sub(r"^(ENHANCED|FEATURED|Editor's Pick)\s+", "", text, flags=re.IGNORECASE).strip()
+            cost = "Free" if "free" in clean_title.lower() else "Free / Varies"
+
+            events.append({
+                "title": clean_title,
+                "date": iso_date,
+                "time": time_str,
+                "location": "Riverside, CA",
+                "zip": "92501",
+                "lat": lat,
+                "lng": lng,
+                "type": "Community & Culture",
+                "cost": cost,
+                "cost_numeric": 0,
+                "source": "Raincross Gazette",
+                "url": full_url,
+            })
+    except Exception as exc:
+        print(f"[WARN] Raincross Gazette failed: {exc}")
+    return events
+
+
+def scrape_visit_riverside(page) -> list[dict]:
+    """Visit Riverside events calendar."""
+    url = "https://visitriverside.com/riverside-events/"
+    events = []
+    lat, lng = ZIP_COORDS["92501"]
+    seen = set()
+    try:
+        page.goto(url, wait_until="networkidle", timeout=30000)
+        page.wait_for_timeout(3000)
+        soup = BeautifulSoup(page.content(), "html.parser")
+
+        # Try structured event cards first (GeoDirectory / calendar widgets)
+        cards = soup.select(".geodir-post, .tribe-events-calendar-list__event, article, .event-item")
+        for card in cards:
+            title_el = card.select_one("h2 a, h3 a, h4 a, .geodir-entry-title a")
+            if not title_el:
+                continue
+            title = title_el.get_text(strip=True)
+            href = urljoin(url, title_el.get("href", url))
+            if not title or href in seen:
+                continue
+            seen.add(href)
+
+            card_text = card.get_text(" ", strip=True)
+            date_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            date_m = re.search(
+                r"(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:,\s*(\d{4}))?",
+                card_text,
+            )
+            if date_m:
+                month_name, day_num, year_num = date_m.groups()
+                year = int(year_num) if year_num else datetime.now(timezone.utc).year
+                try:
+                    parsed = datetime.strptime(f"{year}-{month_name}-{day_num}", "%Y-%B-%d")
+                    if parsed.date() < datetime.now(timezone.utc).date() and not year_num:
+                        parsed = parsed.replace(year=year + 1)
+                    date_iso = parsed.strftime("%Y-%m-%d")
+                except ValueError:
+                    pass
+
+            time_m = re.search(r"(\d{1,2}:\d{2}\s*[AP]M(?:\s*-\s*\d{1,2}:\d{2}\s*[AP]M)?)", card_text, re.IGNORECASE)
+            time_str = time_m.group(1) if time_m else "See event page"
+
+            events.append({
+                "title": title,
+                "date": date_iso,
+                "time": time_str,
+                "location": "Downtown Riverside, CA",
+                "zip": "92501",
+                "lat": lat,
+                "lng": lng,
+                "type": "Outdoors & Tourism",
+                "cost": "Free" if "free" in card_text.lower() else "Free / Varies",
+                "cost_numeric": 0,
+                "source": "Visit Riverside",
+                "url": href,
+            })
+    except Exception as exc:
+        print(f"[WARN] Visit Riverside failed: {exc}")
+    return events
+
+
+def scrape_couture_man(page) -> list[dict]:
+    """Couture Man Sewing classes & workshops (GoDaddy booking page)."""
+    url = "https://couturemansewing.com/classes%7Cservices-%7Cevents"
+    events = []
+    lat, lng = ZIP_COORDS["92501"]
+    today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    seen = set()
+    try:
+        page.goto(url, wait_until="networkidle", timeout=30000)
+        page.wait_for_timeout(3000)
+        soup = BeautifulSoup(page.content(), "html.parser")
+
+        for heading in soup.select("h6, h4"):
+            title = heading.get_text(strip=True)
+            if not title or title in seen:
+                continue
+            parent_text = heading.parent.get_text(" ", strip=True) if heading.parent else ""
+            price_m = re.search(r"\$(\d+(?:\.\d{2})?)", parent_text)
+            if not price_m:
+                continue
+            seen.add(title)
+            price_val = float(price_m.group(1))
+            dur_m = re.search(r"(\d+\s*(?:hrs?|mins?))", parent_text, re.IGNORECASE)
+            duration = dur_m.group(1) if dur_m else "By Appointment"
+
+            events.append({
+                "title": f"{title} (Couture Man Sewing)",
+                "date": today_iso,
+                "time": duration,
+                "location": "Couture Man Sewing, Riverside, CA",
+                "zip": "92501",
+                "lat": lat,
+                "lng": lng,
+                "type": "Workshops & Crafts",
+                "cost": f"${int(price_val) if price_val.is_integer() else price_val}",
+                "cost_numeric": price_val,
+                "source": "Couture Man Sewing",
+                "url": url,
+            })
+    except Exception as exc:
+        print(f"[WARN] Couture Man Sewing failed: {exc}")
+    return events
+
+
 def main():
     all_events = []
+
+    # Static & iCal scrapers
     all_events.extend(scrape_farmhouse_ical())
     all_events.extend(scrape_cellar_door())
     all_events.extend(scrape_nacho_anns())
     all_events.extend(scrape_pets_adoption())
+
+    # JavaScript-rendered scrapers via headless Chromium
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(user_agent=HEADERS["User-Agent"])
+        page = context.new_page()
+
+        all_events.extend(scrape_raincross_gazette(page))
+        all_events.extend(scrape_visit_riverside(page))
+        all_events.extend(scrape_couture_man(page))
+
+        browser.close()
 
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     upcoming = [e for e in all_events if e["date"] >= today]
