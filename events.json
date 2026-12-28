@@ -1,0 +1,90 @@
+{
+  "updated_at": "2026-12-28T03:21:49.319403+00:00",
+  "total_events": 6,
+  "events": [
+    {
+      "title": "Monday Night Football",
+      "date": "2026-12-28",
+      "time": "See event page",
+      "location": "Farm House Collective, 1393 University Ave, Riverside, CA 92507",
+      "zip": "92507",
+      "lat": 33.9747,
+      "lng": -117.3281,
+      "type": "Entertainment & Community",
+      "cost": "Free / Varies",
+      "cost_numeric": 0,
+      "source": "Farm House Collective",
+      "url": "https://farmhousecollective.com/event/monday-night-football-11/"
+    },
+    {
+      "title": "When Harry Met Sally Outdoor Screening",
+      "date": "2026-12-29",
+      "time": "See event page",
+      "location": "Farm House Collective, 1393 University Ave, Riverside, CA 92507",
+      "zip": "92507",
+      "lat": 33.9747,
+      "lng": -117.3281,
+      "type": "Entertainment & Community",
+      "cost": "Free / Varies",
+      "cost_numeric": 0,
+      "source": "Farm House Collective",
+      "url": "https://farmhousecollective.com/event/when-harry-met-sally-outdoor-screening/"
+    },
+    {
+      "title": "Fiesta Bowl",
+      "date": "2026-12-30",
+      "time": "See event page",
+      "location": "Farm House Collective, 1393 University Ave, Riverside, CA 92507",
+      "zip": "92507",
+      "lat": 33.9747,
+      "lng": -117.3281,
+      "type": "Entertainment & Community",
+      "cost": "Free / Varies",
+      "cost_numeric": 0,
+      "source": "Farm House Collective",
+      "url": "https://farmhousecollective.com/event/fiesta-bowl/"
+    },
+    {
+      "title": "Mew Year's Ruffolutuon",
+      "date": "2026-12-30",
+      "time": "See event page",
+      "location": "Nacho Ann's Fabrics, 3760 12th St, Riverside, CA 92501",
+      "zip": "92501",
+      "lat": 33.9806,
+      "lng": -117.3755,
+      "type": "Workshops & Crafts",
+      "cost": "Free / Ticketed",
+      "cost_numeric": 0,
+      "source": "Nacho Ann's Fabrics",
+      "url": "https://www.nachoanns.com/module/events.htm?pageComponentId=1840218&year=2026&month=Dec&day=30&eventId=4667713"
+    },
+    {
+      "title": "Lakers vs Pelicans",
+      "date": "2026-12-31",
+      "time": "See event page",
+      "location": "Farm House Collective, 1393 University Ave, Riverside, CA 92507",
+      "zip": "92507",
+      "lat": 33.9747,
+      "lng": -117.3281,
+      "type": "Entertainment & Community",
+      "cost": "Free / Varies",
+      "cost_numeric": 0,
+      "source": "Farm House Collective",
+      "url": "https://farmhousecollective.com/event/lakers-vs-pelicans/"
+    },
+    {
+      "title": "View event",
+      "date": "2027-01-01",
+      "time": "6:00 PM",
+      "location": "Cellar Door Bookstore, 6675 Magnolia Ave, Riverside, CA 92506",
+      "zip": "92506",
+      "lat": 33.9445,
+      "lng": -117.3962,
+      "type": "Book Club & Literary",
+      "cost": "Free",
+      "cost_numeric": 0,
+      "source": "Cellar Door Bookstore",
+      "url": "https://cellardoorbookstore.com/event/2027-01-01/closed"
+    }
+  ]
+}
